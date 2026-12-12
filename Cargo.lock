@@ -908,6 +908,7 @@ dependencies = [
  "serde",
  "ship-shape",
  "toml 0.8.23",
+ "tracing",
  "windows",
  "wxdragon",
 ]

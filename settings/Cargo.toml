@@ -18,6 +18,9 @@ wxdragon = "0.9.21"
 # Updates from GitHub Releases, verified with minisign (same library Fedra uses).
 ship-shape = "0.2.0"
 accesskit = "0.24"
+# The shared src/config.rs (included by #[path]) reports config errors through
+# tracing; here nothing collects them, as with the eprintln! before.
+tracing = "0.1"
 
 # Screen-reader live-region announcements for the key-capture dialog (as Fedra does).
 [target.'cfg(windows)'.dependencies]
