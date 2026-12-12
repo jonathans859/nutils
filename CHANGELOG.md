@@ -35,6 +35,15 @@ update dialog shows. Start a new release with a `## <version>` heading.
   even rhythm. Before, the gaps between the beeps varied, so they sounded out
   of step. This also applies to sound packs' `stack.wav`, `stackEmpty.wav` and
   number files.
+- NUtils no longer quits at startup when a File Explorer window, or any
+  other window, is titled "nutils", which is the name of the folder the
+  release zip extracts to. It mistook that window for a copy of NUtils that
+  was already running, so it closed straight away without a tray icon and
+  without a sound.
+- NUtils now writes `nutils.log` beside `nutils.exe`, with the previous run's
+  log kept as `nutils.log.1`. It records startup and any problem that stops
+  NUtils from starting, so if NUtils ever doesn't start, send that file along
+  with your report.
 
 ## 4.1.0
 

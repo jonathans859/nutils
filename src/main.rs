@@ -30,6 +30,8 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 const TIMER_ID: usize = 1;
 const WINDOW_TITLE: PCWSTR = w!("NUtils");
+/// The main window's class, which the single-instance check looks for.
+const MAIN_CLASS: PCWSTR = w!("NUtilsMainWnd");
 
 // Hotkey ids.
 const HK_DIGIT_BASE: i32 = 1; // 1..=10 for digits 0..9
@@ -111,12 +113,26 @@ fn main() {
         return;
     }
 
-    // Single instance: bail if another NUtils window already exists.
+    // Single instance: bail if another NUtils is already running. Match the
+    // window class, not the title: FindWindow ignores case, so by title an
+    // Explorer window on a folder named "nutils" counted as a running copy.
     unsafe {
-        if FindWindowW(None, WINDOW_TITLE).is_ok() {
+        if FindWindowW(MAIN_CLASS, None).is_ok() {
             return;
         }
     }
+
+    // Only after the single-instance check: logkeeper keeps the previous run's
+    // log as nutils.log.1, so a second copy that logged first would push the
+    // running copy's log aside.
+    let _log = logkeeper::Logkeeper::new(config::exe_dir(), "nutils")
+        .with_crates(["nutils"])
+        .init(logkeeper::Level::Info);
+    tracing::info!(
+        "NUtils {} starting from {}",
+        env!("CARGO_PKG_VERSION"),
+        config::exe_dir().display()
+    );
 
     let cfg = Config::load_or_init();
     update::clean_up_old_files(); // left behind by an update
@@ -126,7 +142,7 @@ fn main() {
     let recovered = stacks.recover(&window::enum_top_windows());
 
     let instance = unsafe { GetModuleHandleW(None).unwrap_or_default() };
-    let class = w!("NUtilsMainWnd");
+    let class = MAIN_CLASS;
     unsafe {
         let wc = WNDCLASSW {
             lpfnWndProc: Some(wndproc),
@@ -134,7 +150,12 @@ fn main() {
             lpszClassName: class,
             ..Default::default()
         };
-        RegisterClassW(&wc);
+        if RegisterClassW(&wc) == 0 {
+            tracing::error!(
+                "could not register the window class: {}",
+                windows::core::Error::from_thread()
+            );
+        }
     }
 
     // A normal (never-shown) top-level window: receives hotkeys, the tray callback,
@@ -154,7 +175,13 @@ fn main() {
             Some(instance.into()),
             None,
         )
-        .expect("create message window")
+    };
+    let hwnd = match hwnd {
+        Ok(hwnd) => hwnd,
+        Err(e) => {
+            tracing::error!("could not create the main window: {e}");
+            return;
+        }
     };
 
     winevent::set_managed(&state.managed_apps);
@@ -192,6 +219,7 @@ fn main() {
         update::check_in_background(hwnd);
     }
     APP.with(|a| *a.borrow_mut() = Some(app));
+    tracing::info!("ready");
 
     unsafe {
         SetTimer(Some(hwnd), TIMER_ID, 1000, None);

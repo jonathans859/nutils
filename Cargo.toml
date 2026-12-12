@@ -19,6 +19,10 @@ path = "src/main.rs"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 toml = "0.8"
+# nutils.log beside the exe: startup problems and panics (written even with
+# panic = "abort"), since a windows-subsystem app has nowhere else to say them.
+logkeeper = "0.1.0"
+tracing = "0.1"
 
 # Text-to-speech / screen-reader feedback via Prism, through the prismer
 # bindings. Optional because its native build needs CMake and a C++23 compiler,

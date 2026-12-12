@@ -58,8 +58,8 @@ impl Tray {
         };
         data.hIcon = unsafe { LoadIconW(None, IDI_APPLICATION).unwrap_or_default() };
         set_tip(&mut data, "NUtils");
-        unsafe {
-            let _ = Shell_NotifyIconW(NIM_ADD, &data);
+        if !unsafe { Shell_NotifyIconW(NIM_ADD, &data) }.as_bool() {
+            tracing::error!("could not add the tray icon");
         }
         Tray { data }
     }

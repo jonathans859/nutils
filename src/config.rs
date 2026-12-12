@@ -393,7 +393,7 @@ impl Config {
             match toml::from_str::<Config>(&text) {
                 Ok(cfg) => return cfg,
                 Err(e) => {
-                    eprintln!("nutils: config parse error ({e}); using defaults");
+                    tracing::error!("config.toml has an error, so the defaults are used: {e}");
                     return Config::default();
                 }
             }
